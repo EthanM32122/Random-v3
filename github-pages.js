@@ -63,11 +63,19 @@
     return originalSetAttribute.call(this, name, value);
   };
 
-  [window.HTMLImageElement, window.HTMLMediaElement, window.HTMLSourceElement].forEach(function (type) {
+  [
+    [window.HTMLImageElement, "src"],
+    [window.HTMLMediaElement, "src"],
+    [window.HTMLSourceElement, "src"],
+    [window.HTMLLinkElement, "href"],
+    [window.HTMLScriptElement, "src"]
+  ].forEach(function (entry) {
+    var type = entry[0];
+    var property = entry[1];
     if (!type) return;
-    var descriptor = Object.getOwnPropertyDescriptor(type.prototype, "src");
+    var descriptor = Object.getOwnPropertyDescriptor(type.prototype, property);
     if (!descriptor || !descriptor.set) return;
-    Object.defineProperty(type.prototype, "src", {
+    Object.defineProperty(type.prototype, property, {
       configurable: descriptor.configurable,
       enumerable: descriptor.enumerable,
       get: descriptor.get,
