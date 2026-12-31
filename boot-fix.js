@@ -1,6 +1,9 @@
 ﻿(function () {
   function show(msg) {
     try {
+      // Keep diagnostics from covering the app after its own UI has mounted.
+      var app = document.getElementById('app');
+      if (app && app.childElementCount > 0) return;
       var pre = document.getElementById('preloader');
       if (pre) pre.style.display = 'none';
       var existing = document.getElementById('boot-fix-overlay');
