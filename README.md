@@ -7,6 +7,9 @@ This folder contains the front-end assets downloaded from https://blacket.srn73.
 2. Open http://localhost:8080/
 3. Admin panel: http://localhost:8080/admin.html
 
+## GitHub Pages demo
+The landing page is configured for https://ethanm32122.github.io/Random-v3/. GitHub Pages only serves static files, so account actions and live multiplayer features require the local server.
+
 ## Admin panel (only Ethan32)
 - Only the account with username **`Ethan32`** can use admin API actions.
 - The server enforces this (non-admin users get `403` even if they call the endpoints directly).

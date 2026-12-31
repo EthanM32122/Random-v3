@@ -47,6 +47,8 @@ class Handler(SimpleHTTPRequestHandler):
         # serve files from ROOT
         path = urllib.parse.urlsplit(path).path
         path = urllib.parse.unquote(path)
+        if path == "/Random-v3" or path.startswith("/Random-v3/"):
+            path = path[len("/Random-v3"):] or "/"
         if path == "/":
             path = "/index.html"
         # prevent traversal
@@ -98,7 +100,12 @@ class Handler(SimpleHTTPRequestHandler):
     def _route(self, method):
         parsed = urllib.parse.urlsplit(self.path)
         path = parsed.path
+        if path == "/Random-v3" or path.startswith("/Random-v3/"):
+            path = path[len("/Random-v3"):] or "/"
         qs = urllib.parse.parse_qs(parsed.query)
+
+        if path == "/data/emojis.json":
+            return self._send(*json_bytes([]))
 
         # Socket.IO / Engine.IO minimal stub (polling)
         if path.startswith("/socket.io"):
@@ -154,9 +161,9 @@ class Handler(SimpleHTTPRequestHandler):
             return self._send(*json_bytes({"success": True, "token": "mock-token"}))
 
         if path == "/api/data/products":
-            return self._send(*json_bytes({"products": []}))
+            return self._send(*json_bytes([]))
         if path == "/api/data/subscriptions":
-            return self._send(*json_bytes({"subscriptions": []}))
+            return self._send(*json_bytes([]))
         if path == "/api/data/boosters":
             return self._send(*json_bytes({"boosters": []}))
         if path.startswith("/api/data/"):
