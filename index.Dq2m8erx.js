@@ -1,0 +1,1 @@
+import{u as s,j as r,M as n,a,p as c,b as e,G as i}from"./index.CTWtH-y8.js";function l({onClick:l,children:o}){const d=s(s=>s.closeModal);return r.jsxs(r.Fragment,{children:[r.jsx(n,{children:"Error"}),r.jsx(a,{children:o||c.DEFAULT}),r.jsx(e,{children:r.jsx(i,{onClick:()=>{l&&l(),d()},children:"Okay"})})]})}export{l as E};

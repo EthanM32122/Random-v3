@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Blacket Admin Panel</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#111; color:#eee; margin:0; }
+    .wrap { max-width:1100px; margin:0 auto; padding:20px; }
+    .card { background:#1b1b1b; border:1px solid #333; border-radius:10px; padding:16px; margin-bottom:16px; }
+    h1,h2 { margin:0 0 12px 0; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:end; }
+    label { display:flex; flex-direction:column; gap:4px; font-size:14px; }
+    input, select, button, textarea { padding:10px; border-radius:8px; border:1px solid #444; background:#0f0f0f; color:#fff; }
+    button { cursor:pointer; background:#2b6cb0; border-color:#2b6cb0; font-weight:700; }
+    button.secondary { background:#333; border-color:#555; }
+    button.danger { background:#b02b2b; border-color:#b02b2b; }
+    .muted { color:#bbb; font-size:13px; }
+    .ok { color:#7CFC90; }
+    .err { color:#ff8a8a; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th,td { border-bottom:1px solid #333; padding:8px; text-align:left; vertical-align:top; }
+    pre { white-space:pre-wrap; word-break:break-word; background:#0d0d0d; padding:10px; border-radius:8px; border:1px solid #2a2a2a; }
+    .pill { display:inline-block; padding:2px 8px; border-radius:999px; background:#333; font-size:12px; }
+    .pill.admin { background:#6b46c1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Admin Panel</h1>
+      <div class="muted">Only the account named <b>Ethan32</b> can use admin actions. Others get blocked by the server (403).</div>
+      <div id="status" class="muted" style="margin-top:8px;">Checking login...</div>
+    </div>
+
+    <div class="card">
+      <h2>Login (creates/uses local account)</h2>
+      <div class="row">
+        <label>Username <input id="username" placeholder="Ethan32" /></label>
+        <label>Password <input id="password" type="password" placeholder="password" /></label>
+        <button id="loginBtn">Login / Register</button>
+        <button id="logoutBtn" class="secondary">Logout</button>
+        <button id="refreshBtn" class="secondary">Refresh</button>
+      </div>
+      <div class="muted" style="margin-top:8px;">Tip: make an account named <b>Ethan32</b> to get admin access.</div>
+    </div>
+
+    <div class="card">
+      <h2>Admin Actions</h2>
+      <div class="row">
+        <label>Target username <input id="target" placeholder="PlayerName" /></label>
+        <label>Amount <input id="amount" type="number" value="100" /></label>
+        <label>Blook name <input id="blook" placeholder="Dog" /></label>
+        <label>Mute minutes <input id="minutes" type="number" value="10" /></label>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button id="addTokens">Add Tokens</button>
+        <button id="addDiamonds">Add Diamonds</button>
+        <button id="addBlook">Add Blook</button>
+        <button id="removeBlook" class="secondary">Remove Blook</button>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <label style="flex:1; min-width:260px;">Reason <input id="reason" placeholder="Reason (ban/mute)" /></label>
+        <button id="mute" class="secondary">Mute Chat</button>
+        <button id="unmute" class="secondary">Unmute</button>
+        <button id="ban" class="danger">Ban</button>
+        <button id="unban" class="secondary">Unban</button>
+        <button id="deleteUser" class="danger">Delete Account</button>
+      </div>
+      <div id="actionMsg" class="muted" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Users</h2>
+      <div class="muted" style="margin-bottom:8px;">Live from local server DB.</div>
+      <div style="overflow:auto;">
+        <table>
+          <thead><tr><th>User</th><th>Role</th><th>Tokens</th><th>Diamonds</th><th>Blooks</th><th>Status</th></tr></thead>
+          <tbody id="usersBody"><tr><td colspan="6" class="muted">No data yet.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>News Manager</h2>
+      <div class="muted" style="margin-bottom:8px;">Add or remove news posts shown by the game.</div>
+      <div class="row">
+        <label style="min-width:220px;flex:1;">Title <input id="newsTitle" placeholder="News title" /></label>
+        <label style="min-width:220px;flex:1;">Image URL (optional) <input id="newsImage" placeholder="https://..." /></label>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <label style="flex:1; min-width:260px;">Content <textarea id="newsContent" rows="3" placeholder="News content..."></textarea></label>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button id="addNews">Add News</button>
+        <label>Delete news ID <input id="newsDeleteId" type="number" placeholder="id" /></label>
+        <button id="deleteNews" class="danger">Delete News</button>
+      </div>
+      <div id="newsMsg" class="muted" style="margin-top:8px;"></div>
+      <pre id="newsBox" style="margin-top:10px; max-height:220px; overflow:auto;">[]</pre>
+    </div>
+
+    <div class="card">
+      <h2>Credits Manager</h2>
+      <div class="muted" style="margin-bottom:8px;">Add people to credits (name, pfp, role, description). Stored locally and served at <code>/api/data/credits</code>.</div>
+      <div class="row">
+        <label>Name <input id="creditName" placeholder="Display name" /></label>
+        <label>Role <input id="creditRole" placeholder="Owner / Dev / Artist" /></label>
+        <label style="min-width:260px;flex:1;">PFP URL <input id="creditPfp" placeholder="https://...png (optional)" /></label>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <label style="flex:1; min-width:260px;">Description <textarea id="creditDesc" rows="3" placeholder="What they did..."></textarea></label>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button id="addCredit">Add Credit</button>
+        <label>Delete credit index <input id="creditDeleteIndex" type="number" placeholder="0" /></label>
+        <button id="deleteCredit" class="danger">Delete Credit</button>
+      </div>
+      <div id="creditMsg" class="muted" style="margin-top:8px;"></div>
+      <pre id="creditsBox" style="margin-top:10px; max-height:220px; overflow:auto;">[]</pre>
+    </div>
+
+    <div class="card">
+      <h2>Trades (Trading Plaza backend)</h2>
+      <div class="muted" style="margin-bottom:8px;">Simple local trade records (create/accept/decline endpoints).</div>
+      <pre id="tradesBox">[]</pre>
+    </div>
+  </div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const statusEl = $('status');
+const actionMsg = $('actionMsg');
+function token() { return localStorage.getItem('blacket_token') || ''; }
+function setToken(t) { if (t) localStorage.setItem('blacket_token', t); else localStorage.removeItem('blacket_token'); }
+function msg(el, text, ok=false) { el.className = ok ? 'ok' : 'err'; el.textContent = text; }
+function info(el, text) { el.className = 'muted'; el.textContent = text; }
+
+async function api(path, opts={}) {
+  const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+  const t = token();
+  if (t) headers['Authorization'] = t;
+  const res = await fetch(path, { ...opts, headers });
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = { raw: text }; }
+  if (!res.ok) throw Object.assign(new Error((data && (data.error || data.message)) || ('HTTP ' + res.status)), { status: res.status, data });
+  return data;
+}
+
+function renderUsers(users) {
+  const body = $('usersBody');
+  if (!users || !users.length) { body.innerHTML = '<tr><td colspan="6" class="muted">No users yet.</td></tr>'; return; }
+  body.innerHTML = users.map(u => {
+    const blooks = u.blooks ? Object.entries(u.blooks).map(([k,v]) => `${k} x${v}`).join(', ') : '';
+    const status = [u.banned ? `BANNED (${u.banReason||''})` : 'active', u.mutedUntil ? `muted until ${u.mutedUntil}` : ''].filter(Boolean).join(' | ');
+    return `<tr>
+      <td><b>${escapeHtml(u.username || '')}</b></td>
+      <td>${u.isAdmin ? '<span class="pill admin">Admin</span>' : '<span class="pill">Member</span>'}</td>
+      <td>${u.tokens ?? 0}</td>
+      <td>${u.diamonds ?? 0}</td>
+      <td>${escapeHtml(blooks || '-')}</td>
+      <td>${escapeHtml(status)}</td>
+    </tr>`;
+  }).join('');
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+async function refresh() {
+  try {
+    const me = await api('/api/users/me');
+    info(statusEl, `Logged in as ${me.username}${me.isAdmin ? ' (ADMIN)' : ''}.`);
+    try {
+      const state = await api('/api/admin/state');
+      renderUsers(state.users || []);
+      $('tradesBox').textContent = JSON.stringify(state.trades || [], null, 2);
+      $('newsBox').textContent = JSON.stringify(state.news || [], null, 2);
+      $('creditsBox').textContent = JSON.stringify(state.credits || [], null, 2);
+      msg(actionMsg, 'Admin data loaded.', true);
+    } catch (e) {
+      renderUsers([me]);
+      $('tradesBox').textContent = '[]';
+      $('newsBox').textContent = '[]';
+      $('creditsBox').textContent = '[]';
+      msg(actionMsg, e.message || 'Not admin (only Ethan32 can access admin panel actions).', false);
+    }
+  } catch (e) {
+    info(statusEl, 'Not logged in. Login as Ethan32 to use admin actions.');
+    renderUsers([]);
+    $('tradesBox').textContent = '[]';
+    $('newsBox').textContent = '[]';
+    $('creditsBox').textContent = '[]';
+  }
+}
+
+$('loginBtn').onclick = async () => {
+  const username = $('username').value.trim();
+  const password = $('password').value;
+  if (!username || !password) return msg(actionMsg, 'Username and password required.');
+  try {
+    let data;
+    try { data = await api('/api/auth/login', { method:'POST', body: JSON.stringify({ username, password }) }); }
+    catch (e) { data = await api('/api/auth/register', { method:'POST', body: JSON.stringify({ username, password }) }); }
+    setToken(data.token);
+    msg(actionMsg, 'Logged in.', true);
+    await refresh();
+  } catch (e) { msg(actionMsg, e.message || 'Login failed.'); }
+};
+$('logoutBtn').onclick = async () => {
+  try { await api('/api/auth/logout', { method:'POST', body:'{}' }); } catch {}
+  setToken('');
+  info(actionMsg, 'Logged out.');
+  await refresh();
+};
+$('refreshBtn').onclick = refresh;
+
+async function doAdmin(path, body) {
+  try { const data = await api(path, { method:'POST', body: JSON.stringify(body) }); msg(actionMsg, 'Success.', true); await refresh(); return data; }
+  catch (e) { msg(actionMsg, e.message || 'Action failed.'); }
+}
+
+$('addTokens').onclick = () => doAdmin('/api/admin/grant-tokens', { username: $('target').value.trim(), amount: Number($('amount').value||0) });
+$('addDiamonds').onclick = () => doAdmin('/api/admin/grant-diamonds', { username: $('target').value.trim(), amount: Number($('amount').value||0) });
+$('addBlook').onclick = () => doAdmin('/api/admin/grant-blook', { username: $('target').value.trim(), blook: $('blook').value.trim(), amount: Number($('amount').value||1) });
+$('removeBlook').onclick = () => doAdmin('/api/admin/remove-blook', { username: $('target').value.trim(), blook: $('blook').value.trim(), amount: Number($('amount').value||1) });
+$('ban').onclick = () => doAdmin('/api/admin/ban', { username: $('target').value.trim(), reason: $('reason').value.trim() });
+$('unban').onclick = () => doAdmin('/api/admin/unban', { username: $('target').value.trim() });
+$('mute').onclick = () => doAdmin('/api/admin/mute', { username: $('target').value.trim(), minutes: Number($('minutes').value||10), reason: $('reason').value.trim() });
+$('unmute').onclick = () => doAdmin('/api/admin/unmute', { username: $('target').value.trim() });
+$('deleteUser').onclick = () => {
+  if (!confirm('Delete this account? This cannot be undone.')) return;
+  return doAdmin('/api/admin/delete-user', { username: $('target').value.trim() });
+};
+
+$('addNews').onclick = async () => {
+  try {
+    await api('/api/admin/add-news', { method:'POST', body: JSON.stringify({ title: $('newsTitle').value.trim(), content: $('newsContent').value.trim(), image: $('newsImage').value.trim() }) });
+    msg($('newsMsg'), 'News added.', true); $('newsTitle').value=''; $('newsContent').value=''; $('newsImage').value=''; await refresh();
+  } catch (e) { msg($('newsMsg'), e.message || 'Failed to add news.'); }
+};
+$('deleteNews').onclick = async () => {
+  try {
+    await api('/api/admin/delete-news', { method:'POST', body: JSON.stringify({ id: Number($('newsDeleteId').value||0) }) });
+    msg($('newsMsg'), 'News deleted.', true); await refresh();
+  } catch (e) { msg($('newsMsg'), e.message || 'Failed to delete news.'); }
+};
+
+$('addCredit').onclick = async () => {
+  try {
+    await api('/api/admin/add-credit', { method:'POST', body: JSON.stringify({ name: $('creditName').value.trim(), role: $('creditRole').value.trim(), pfp: $('creditPfp').value.trim(), description: $('creditDesc').value.trim() }) });
+    msg($('creditMsg'), 'Credit added.', true); $('creditName').value=''; $('creditRole').value=''; $('creditPfp').value=''; $('creditDesc').value=''; await refresh();
+  } catch (e) { msg($('creditMsg'), e.message || 'Failed to add credit.'); }
+};
+$('deleteCredit').onclick = async () => {
+  try {
+    await api('/api/admin/delete-credit', { method:'POST', body: JSON.stringify({ index: Number($('creditDeleteIndex').value||0) }) });
+    msg($('creditMsg'), 'Credit deleted.', true); await refresh();
+  } catch (e) { msg($('creditMsg'), e.message || 'Failed to delete credit.'); }
+};
+
+refresh();
+</script>
+</body>
+</html>

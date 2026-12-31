@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Blacket Trading Plaza (Local)</title>
+  <style>
+    body{font-family:Arial,sans-serif;background:#111;color:#eee;margin:0}
+    .wrap{max-width:1000px;margin:0 auto;padding:20px}
+    .card{background:#1b1b1b;border:1px solid #333;border-radius:10px;padding:16px;margin-bottom:16px}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+    label{display:flex;flex-direction:column;gap:4px;font-size:14px}
+    input,button{padding:10px;border-radius:8px;border:1px solid #444;background:#0f0f0f;color:#fff}
+    button{cursor:pointer;background:#2b6cb0;border-color:#2b6cb0;font-weight:700}
+    button.secondary{background:#333;border-color:#555}
+    table{width:100%;border-collapse:collapse;font-size:13px} th,td{border-bottom:1px solid #333;padding:8px;text-align:left}
+    .muted{color:#bbb}.ok{color:#7CFC90}.err{color:#ff8a8a}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1 style="margin:0 0 8px 0;">Trading Plaza (Local)</h1>
+      <div class="muted">Simple local trading system backed by the local server. Login with your account first.</div>
+      <div id="status" class="muted" style="margin-top:8px;"></div>
+    </div>
+    <div class="card">
+      <h2 style="margin:0 0 10px 0;">Login</h2>
+      <div class="row">
+        <label>Username <input id="username"></label>
+        <label>Password <input id="password" type="password"></label>
+        <button id="loginBtn">Login / Register</button>
+        <button id="refreshBtn" class="secondary">Refresh</button>
+      </div>
+      <div id="msg" class="muted" style="margin-top:8px;"></div>
+    </div>
+    <div class="card">
+      <h2 style="margin:0 0 10px 0;">Create Trade</h2>
+      <div class="row">
+        <label>To user <input id="to" placeholder="username"></label>
+        <label>Give blook <input id="giveBlook" placeholder="Dog"></label>
+        <label>Give amount <input id="giveAmount" type="number" value="1" min="1"></label>
+        <label>Want blook <input id="wantBlook" placeholder="Cat"></label>
+        <label>Want amount <input id="wantAmount" type="number" value="1" min="1"></label>
+        <button id="createBtn">Create Trade</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2 style="margin:0 0 10px 0;">My Trades</h2>
+      <div style="overflow:auto;">
+        <table><thead><tr><th>ID</th><th>From</th><th>To</th><th>Offer</th><th>Wants</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="tbody"><tr><td colspan="7" class="muted">No trades.</td></tr></tbody></table>
+      </div>
+    </div>
+  </div>
+<script>
+const $=id=>document.getElementById(id);
+const token=()=>localStorage.getItem('blacket_token')||'';
+const setToken=t=>{ if(t) localStorage.setItem('blacket_token',t); else localStorage.removeItem('blacket_token'); };
+const msg=(t,ok=false)=>{ const el=$('msg'); el.className=ok?'ok':'err'; el.textContent=t; };
+const info=(t)=>{ const el=$('status'); el.className='muted'; el.textContent=t; };
+async function api(path,opts={}){
+  const headers=Object.assign({'Content-Type':'application/json'},opts.headers||{});
+  const t=token(); if(t) headers['Authorization']=t;
+  const r=await fetch(path,{...opts,headers}); const txt=await r.text(); let data; try{data=txt?JSON.parse(txt):null;}catch{data={raw:txt};}
+  if(!r.ok) throw new Error((data&&(data.error||data.message))||('HTTP '+r.status)); return data;
+}
+let me=null;
+function render(trades){
+  const tbody=$('tbody');
+  if(!trades||!trades.length){ tbody.innerHTML='<tr><td colspan="7" class="muted">No trades.</td></tr>'; return; }
+  tbody.innerHTML = trades.map(t=>{
+    const canAccept = me && t.status==='pending' && t.to===me.username;
+    const canCancel = me && t.status==='pending' && t.from===me.username;
+    const canDecline = me && t.status==='pending' && t.to===me.username;
+    const actions = [
+      canAccept?`<button onclick="act('accept',${t.id})">Accept</button>`:'',
+      canDecline?`<button class="secondary" onclick="act('decline',${t.id})">Decline</button>`:'',
+      canCancel?`<button class="secondary" onclick="act('cancel',${t.id})">Cancel</button>`:''
+    ].join(' ');
+    return `<tr><td>${t.id}</td><td>${esc(t.from)}</td><td>${esc(t.to)}</td><td>${esc(t.giveBlook)} x${t.giveAmount}</td><td>${esc(t.wantBlook)} x${t.wantAmount}</td><td>${esc(t.status)}</td><td>${actions||'-'}</td></tr>`;
+  }).join('');
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function refresh(){
+  try{ me = await api('/api/users/me'); info('Logged in as '+me.username); } catch { me=null; info('Not logged in.'); }
+  try{ const d = await api('/api/trading/trades'); render(d.trades||[]); } catch { render([]); }
+}
+window.act = async (kind,id)=>{ try{ await api('/api/trading/'+kind,{method:'POST',body:JSON.stringify({id})}); msg(kind+' ok',true); refresh(); } catch(e){ msg(e.message); } };
+$('loginBtn').onclick=async()=>{
+  const username=$('username').value.trim(), password=$('password').value;
+  if(!username||!password) return msg('Username/password required');
+  try{
+    let d; try{ d=await api('/api/auth/login',{method:'POST',body:JSON.stringify({username,password})}); }
+    catch(e){ d=await api('/api/auth/register',{method:'POST',body:JSON.stringify({username,password})}); }
+    setToken(d.token); msg('Logged in.',true); refresh();
+  }catch(e){ msg(e.message); }
+};
+$('createBtn').onclick=async()=>{
+  try{
+    await api('/api/trading/create',{method:'POST',body:JSON.stringify({to:$('to').value.trim(), giveBlook:$('giveBlook').value.trim(), giveAmount:Number($('giveAmount').value||1), wantBlook:$('wantBlook').value.trim(), wantAmount:Number($('wantAmount').value||1)})});
+    msg('Trade created.',true); refresh();
+  }catch(e){ msg(e.message); }
+};
+$('refreshBtn').onclick=refresh;
+refresh();
+</script>
+</body>
+</html>

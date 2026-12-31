@@ -1,0 +1,1 @@
+import{j as s,c as t,L as e}from"./index.CTWtH-y8.js";const a="clearButton-module__clearButton___td7DR";function o({to:o,className:c="",children:n,...r}){return o?s.jsx(e,{to:o,className:t([a,c]),...r,children:n}):s.jsx("div",{className:t([a,c]),role:"button",...r,children:n})}export{o as C};

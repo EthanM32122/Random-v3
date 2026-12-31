@@ -1,0 +1,1 @@
+const e=e=>{const t=Math.floor(e/1e3%60),o=Math.floor(e/6e4%60),r=Math.floor(e/36e5%24),n=Math.floor(e/864e5);return n>1?`${n}d ${r}h ${o}m`:1>r?1>o?t+"s":`${o}m ${t}s`:`${r}h ${o}m ${t}s`},t=t=>{const o=new Date,r=t.getTime()-o.getTime();return r>0?e(r):"Expired"},o=t=>{const o=(new Date).getTime()-t.getTime();return o>0?e(o):"Just now"};export{t as a,o as f};
